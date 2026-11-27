@@ -246,6 +246,14 @@ body{
 
 /* Mobile improvements without changing sizes too much */
 @media(max-width:768px){
+  body{
+    padding-top:env(safe-area-inset-top, 0px);
+  }
+
+  .app-header{
+    top:env(safe-area-inset-top, 0px);
+  }
+
   .app-header .container{
     padding-left:12px;
     padding-right:12px;

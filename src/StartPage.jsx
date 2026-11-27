@@ -539,15 +539,6 @@ export default function StartPage({
         </div>
 
         <div style={mobileTwoCol}>
-          <button type="button" className="btn" onClick={onStartMain}>
-            Start MAIN
-          </button>
-          <button type="button" className="btn btn-outline" onClick={onStartAlt}>
-            Start ALT
-          </button>
-        </div>
-
-        <div style={mobileTwoCol}>
           <button type="button" className="btn btn-outline" onClick={onExportMain}>
             Export MAIN
           </button>

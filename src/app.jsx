@@ -1267,8 +1267,8 @@ export default function App() {
     }
   };
 
-  const exportXlsmForMode = (m) => exportCompleteForMode(m, false);
-  const exportXlsm = () => exportXlsmForMode(mode);
+  const exportPlainExcelForMode = (m) => exportCompleteForMode(m, false);
+  const exportPlainExcel = () => exportPlainExcelForMode(mode);
   const exportXlsxWithImages = () => exportCompleteForMode(mode, true);
 
   const clearAllForCurrentMode = async () => {
@@ -1348,19 +1348,38 @@ export default function App() {
     }
   };
 
+  const taskbar = (
+    <nav className="taskbar" aria-label="App navigation">
+      <span className="taskbar-indicator" style={{ transform: `translateX(${showAdmin ? 300 : showStart ? 0 : 100}%)` }} />
+      <button className="taskbar-item" aria-label="Home" aria-current={showStart && !showAdmin ? 'page' : undefined} onClick={() => { setShowAdmin(false); setShowStart(true); }}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" /></svg><span>Home</span>
+      </button>
+      <button className="taskbar-item" aria-label={showStart ? 'Start scanning in MAIN' : `Switch to ${mode === 'alt' ? 'MAIN' : 'ALT'}`} aria-current={!showStart && !showAdmin ? 'page' : undefined} onClick={() => { ensureAudioReady(); setMode(showStart ? 'main' : mode === 'alt' ? 'main' : 'alt'); setShowAdmin(false); setShowStart(false); }}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h14m0 0-4-4m4 4-4 4M20 17H6m0 0 4-4m-4 4 4 4" /></svg><span>{showStart ? 'Scan' : mode === 'alt' ? 'Main' : 'Alt'}</span>
+      </button>
+      <button className="taskbar-item" aria-label={soundOn ? 'Mute sounds' : 'Unmute sounds'} aria-pressed={!soundOn} onClick={toggleSound}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" />{soundOn ? <path d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12" /> : <path d="m17 9 4 6m0-6-4 6" />}</svg><span>{soundOn ? 'Mute' : 'Unmute'}</span>
+      </button>
+      <button className="taskbar-item" aria-label="Admin panel" aria-current={showAdmin ? 'page' : undefined} onClick={() => setShowAdmin(true)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.86 3.22-.08-.02a1.7 1.7 0 0 0-1.8.65l-.05.07h-3.72l-.03-.08a1.7 1.7 0 0 0-1.6-1.01c-.4 0-.78.14-1.08.4l-.06.05-3.22-1.86.02-.08a1.7 1.7 0 0 0-.65-1.8l-.07-.05v-3.72l.08-.03a1.7 1.7 0 0 0 .61-2.68l-.05-.06L8.1 6.72l.08.02a1.7 1.7 0 0 0 1.8-.65l.05-.07h3.72l.03.08a1.7 1.7 0 0 0 2.68.61l.06-.05 3.22 1.86-.02.08a1.7 1.7 0 0 0 .65 1.8l.07.05v3.72z" /></svg><span>Admin</span>
+      </button>
+    </nav>
+  );
+
   if (showAdmin) {
     return (
-      <div style={{ minHeight: '100vh', background: '#fff' }}>
+      <div className="page-with-taskbar" style={{ minHeight: '100vh', background: '#fff' }}>
         <div className="container" style={{ paddingTop: 24, paddingBottom: 24 }}>
           <AdminPanel onBack={() => setShowAdmin(false)} onCheckRecovery={checkRecoveryQueues} onBackupRecovery={backupRecoveryQueues} onForceRecoverySync={forceRecoverySync} />
         </div>
+        {taskbar}
       </div>
     );
   }
 
   if (showStart) {
     return (
-      <div style={{ minHeight: '100vh', background: '#fff' }}>
+      <div className="page-with-taskbar" style={{ minHeight: '100vh', background: '#fff' }}>
         <div className="container" style={{ paddingTop: 24, paddingBottom: 24 }}>
           <StartPage
             onStartMain={() => {
@@ -1373,8 +1392,8 @@ export default function App() {
               setMode('alt');
               setShowStart(false);
             }}
-            onExportMain={() => exportXlsmForMode('main')}
-            onExportAlt={() => exportXlsmForMode('alt')}
+            onExportMain={() => exportPlainExcelForMode('main')}
+            onExportAlt={() => exportPlainExcelForMode('alt')}
             onContinue={() => {
               ensureAudioReady();
               setMode('main');
@@ -1385,18 +1404,19 @@ export default function App() {
               setMode('main');
               setShowStart(false);
             }}
-            onExport={() => exportXlsmForMode('main')}
+            onExport={() => exportPlainExcelForMode('main')}
             operator={operator}
             setOperator={setOperator}
             onOpenAdmin={() => setShowAdmin(true)}
           />
         </div>
+        {taskbar}
       </div>
     );
   }
 
   return (
-    <div className="container" style={{ paddingTop: 20, paddingBottom: 20 }}>
+    <div className="container page-with-taskbar" style={{ paddingTop: 20 }}>
       <header className="app-header">
         <div
           className="container"
@@ -1426,68 +1446,11 @@ export default function App() {
               onManualSync={handleManualSync}
             />
 
-            <button className="btn btn-outline" onClick={() => setShowStart(true)}>
-              Back to Start
-            </button>
 
-            <div
-              className="btn-group"
-              role="group"
-              aria-label="mode"
-              style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
-            >
-              <button
-                className={`btn ${mode === 'main' ? '' : 'btn-outline'}`}
-                onClick={() => setMode('main')}
-                title="Switch to MAIN"
-              >
-                MAIN
-                {pendingMainCount > 0 && (
-                  <span
-                    style={{
-                      marginLeft: 4,
-                      padding: '1px 5px',
-                      borderRadius: 8,
-                      background: '#f59e0b',
-                      color: '#fff',
-                      fontSize: 10,
-                      fontWeight: 700,
-                    }}
-                  >
-                    {pendingMainCount}
-                  </span>
-                )}
-              </button>
-              <button
-                className={`btn ${mode === 'alt' ? '' : 'btn-outline'}`}
-                onClick={() => setMode('alt')}
-                title="Switch to ALT"
-              >
-                ALT
-                {pendingAltCount > 0 && (
-                  <span
-                    style={{
-                      marginLeft: 4,
-                      padding: '1px 5px',
-                      borderRadius: 8,
-                      background: '#f59e0b',
-                      color: '#fff',
-                      fontSize: 10,
-                      fontWeight: 700,
-                    }}
-                  >
-                    {pendingAltCount}
-                  </span>
-                )}
-              </button>
-            </div>
-
-            <button className="btn" onClick={toggleSound}>
-              {soundOn ? '🔊 Mute' : '🔇 Unmute'}
-            </button>
           </div>
         </div>
       </header>
+      {taskbar}
 
       <div
         className="grid"
@@ -1607,11 +1570,11 @@ export default function App() {
             >
               Discard
             </button>
-            <button className="btn" onClick={exportXlsm} disabled={exporting}>
-              {exporting ? 'Exporting…' : 'Export to Excel'}
+            <button className="btn" onClick={exportPlainExcel} disabled={exporting}>
+              {exporting ? 'Exporting…' : 'Export Excel (without QR images)'}
             </button>
             <button className="btn" onClick={exportXlsxWithImages} disabled={exporting}>
-              {exporting ? 'Exporting…' : 'Export XLSX (with QR images)'}
+              {exporting ? 'Exporting…' : 'Export Excel (with QR images)'}
             </button>
           </div>
 
@@ -1761,7 +1724,7 @@ export default function App() {
 
       <footer className="footer">
         <div className="footer-inner">
-          <span>© {new Date().getFullYear()} Top Notch Solutions</span>
+          <span>© {new Date().getFullYear()} Core Nova Technologies</span>
           <span className="tag">Rail Inventory • v1 • {mode.toUpperCase()}</span>
         </div>
       </footer>

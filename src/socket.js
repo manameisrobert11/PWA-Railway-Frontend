@@ -2,8 +2,8 @@
 import { io } from "socket.io-client";
 
 const SOCKET_URL =
-  import.meta.env.VITE_SOCKET_URL ||
-  "https://pwa-railway-backend-4.onrender.com";
+  import.meta.env.DEV ? window.location.origin :
+  (import.meta.env.VITE_SOCKET_URL || "https://pwa-railway-backend-4.onrender.com");
 
 console.log("[SOCKET URL]", SOCKET_URL);
 

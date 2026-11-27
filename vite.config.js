@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
+      '/socket.io': { target: 'http://localhost:4000', changeOrigin: true, ws: true },
       // Forward API requests to backend during development
       '/api': {
         target: 'http://localhost:4000',

@@ -1,5 +1,5 @@
 /* public/sw.js */
-const VERSION = 'app-shell-v1';
+const VERSION = 'app-shell-v2';
 const SHELL = `shell-${VERSION}`;
 const RUNTIME = `runtime-${VERSION}`;
 const SHELL_URLS = [
@@ -48,9 +48,9 @@ self.addEventListener('fetch', (evt) => {
     return;
   }
 
-  // Cache-first for static assets
+  // Only fingerprinted production assets are safe to serve cache-first.
   const p = new URL(url).pathname;
-  const isStatic = p.startsWith('/assets/') || /\.(js|css|png|jpe?g|gif|svg|webp|ico|woff2?)$/i.test(p);
+  const isStatic = p.startsWith('/assets/');
   if (isStatic) {
     evt.respondWith((async () => {
       const cache = await caches.open(RUNTIME);

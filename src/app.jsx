@@ -695,6 +695,50 @@ export default function App() {
     return () => window.removeEventListener('online', flushBoth);
   }, [isOnline, flushQueueForMode, updatePendingCounts]);
 
+  // New offline scans use a non-overwriting endpoint. Older recovery records
+  // remain untouched until they have been backed up and reviewed.
+  const autoSyncRunning = useRef(false);
+  useEffect(() => {
+    let disposed = false;
+    const syncQueuedScans = async () => {
+      if (autoSyncRunning.current || !navigator.onLine) return;
+      autoSyncRunning.current = true;
+      let synced = 0;
+      let conflicts = 0;
+      let failed = false;
+      try {
+        for (const m of ['main', 'alt']) {
+          const items = (await idbAll(m)).filter((item) => item.autoSync === true);
+          for (const item of items) {
+            if (!navigator.onLine) { failed = true; break; }
+            try {
+              const response = await fetch(api(`/offline-sync/${m}`), {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(item.payload),
+              });
+              if (response.status === 409) { conflicts++; continue; }
+              if (!response.ok) { failed = true; break; }
+              const result = await response.json();
+              if (result.ok !== true || !result.id) { failed = true; break; }
+              await idbClear([item.id], m);
+              synced++;
+            } catch { failed = true; break; }
+          }
+        }
+        await updatePendingCounts();
+        if (!disposed && synced) setStatus(`Synced ${synced} offline scan${synced === 1 ? '' : 's'}`);
+        if (!disposed && conflicts) setStatus(`${conflicts} queued scan${conflicts === 1 ? '' : 's'} need review: serial already exists`);
+        else if (!disposed && failed) setStatus('Offline scans waiting to sync; will retry');
+      } finally { autoSyncRunning.current = false; }
+    };
+    const onVisibility = () => { if (document.visibilityState === 'visible') syncQueuedScans(); };
+    window.addEventListener('online', syncQueuedScans);
+    document.addEventListener('visibilitychange', onVisibility);
+    const timer = window.setInterval(syncQueuedScans, 30000);
+    syncQueuedScans();
+    return () => { disposed = true; window.removeEventListener('online', syncQueuedScans); document.removeEventListener('visibilitychange', onVisibility); window.clearInterval(timer); };
+  }, [updatePendingCounts]);
+
   async function flushLocalQueueBeforeExport({ useAlt = false } = {}) {
     if (RECOVERY_MODE) return { flushed: 0, error: 'Recovery mode: automatic upload disabled. Use Admin Panel backup first.' };
     try {
@@ -936,7 +980,7 @@ export default function App() {
       setQrExtras({ grade: '', railType: '', spec: '', lengthM: '' });
       setStatus(`Saved to staged (${mode.toUpperCase()})`);
     } catch (e) {
-      await idbAdd({ payload: rec }, mode);
+      await idbAdd({ payload: rec, autoSync: true }, mode);
       await updatePendingCounts();
 
       setScans((prev) => [{ id: Date.now(), ...rec }, ...prev]);
@@ -1024,7 +1068,7 @@ export default function App() {
       setShowDamaged(false);
       setStatus(`Damaged QR saved (${mode.toUpperCase()})`);
     } catch (e) {
-      await idbAdd({ payload: rec }, mode);
+      await idbAdd({ payload: rec, autoSync: true }, mode);
       await updatePendingCounts();
 
       setScans((prev) => [{ id: Date.now(), ...rec }, ...prev]);
